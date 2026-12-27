@@ -1,5 +1,5 @@
 // nkpconfig.cpp - NKPConfig: editor of E:\NKP12\nkpatcher.ini on the Xbox
-// NKPConfig 2.19 - NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
+// NKPConfig 2.20 - NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
 //
 // Copyright (C) 2026 soilengreen and Claude (Anthropic)
 // This program is free software; you can redistribute it and/or modify it
@@ -20,7 +20,10 @@
 //   X                IGR: OFF / back to the previous value
 //   A                CCI LOADERS: patch / restore the Repackinator loaders
 //   Start            save
-//   Back             exit (asks to save if there are changes)
+//   Back             exit (asks to save if there are changes), then full
+//                    reboot (2.20: the "launch the dash" choice is gone)
+//   LT + A           BIOSCHECK, HDD, SHADOWC, REPEATMODE: change (A alone:
+//                    "Beware" warning)
 
 #include <xtl.h>
 #include <stdio.h>
@@ -30,7 +33,7 @@
 #include "ccipatch.h"
 #include "font.h"
 
-#define APP_TITLE	"NKPConfig 2.19 - NKPatcher 1.2 settings"
+#define APP_TITLE	"NKPConfig 2.20 - NKPatcher 1.2 settings"
 #define INI_PATH	"E:\\NKP12\\nkpatcher.ini"
 #define NKP_DIR		"E:\\NKP12"
 
@@ -48,13 +51,9 @@ extern "C" {
 	__declspec(dllimport) LONG __stdcall IoCreateSymbolicLink(NKP_STRING *link, NKP_STRING *device);
 	__declspec(dllimport) LONG __stdcall IoDeleteSymbolicLink(NKP_STRING *link);
 	__declspec(dllimport) VOID __stdcall HalReturnToFirmware(ULONG routine);
-	__declspec(dllimport) PVOID __stdcall MmAllocateContiguousMemory(ULONG size);
-	__declspec(dllimport) VOID __stdcall MmPersistContiguousMemory(PVOID base, ULONG size, BOOLEAN persist);
-	__declspec(dllimport) extern PVOID LaunchDataPage;
 }
 
 #define FIRMWARE_REBOOT		1	// full reboot (NKPatcher runs again)
-#define FIRMWARE_QUICKREBOOT	2	// quick reboot (with launch data: an XBE)
 
 // ---------------------------------------------------------------------------
 //  drives: C E F G X Y Z, the same partitions as NKPatcher (config.inc)
@@ -91,57 +90,6 @@ static void mount_drives()
 		IoDeleteSymbolicLink(&l);		// it may be there already
 		IoCreateSymbolicLink(&l, &d);
 	}
-}
-
-// "E:\dashboards\unleashx\default.xbe" or "\Device\...\default.xbe" ->
-// "\Device\Harddisk0\Partition1\dashboards\unleashx;default.xbe"
-static int launch_path(const char *path, char *out, int outlen)
-{
-	char tmp[300];
-	char *last;
-	int i;
-
-	tmp[0] = 0;
-	if (path[0] == '\\') {
-		strncpy(tmp, path, sizeof(tmp) - 1);
-		tmp[sizeof(tmp) - 1] = 0;
-	} else if (path[1] == ':') {
-		for (i = 0; i < 7; i++)
-			if ((path[0] & ~0x20) == g_drive_dev[i][0][0]) {
-				_snprintf(tmp, sizeof(tmp) - 1, "%s%s", g_drive_dev[i][1], path + 2);
-				tmp[sizeof(tmp) - 1] = 0;
-				break;
-			}
-	}
-	last = strrchr(tmp, '\\');
-	if (!tmp[0] || !last || (int)strlen(tmp) >= outlen)
-		return 0;
-	*last = ';';
-	strcpy(out, tmp);
-	return 1;
-}
-
-// quick reboot into an XBE (the same launch data page as ernie.xtf / NKPatcher)
-static void launch_xbe(const char *path)
-{
-	char lp[300];
-	DWORD *page;
-
-	if (!launch_path(path, lp, sizeof(lp)))
-		return;
-	page = (DWORD *)LaunchDataPage;
-	if (!page) {
-		page = (DWORD *)MmAllocateContiguousMemory(0x1000);
-		if (!page)
-			return;
-		LaunchDataPage = page;
-	}
-	MmPersistContiguousMemory(page, 0x1000, TRUE);
-	memset(page, 0, 0x1000);
-	page[0] = 0xFFFFFFFF;			// launch data type: "dashboard"
-	page[1] = 0;				// title ID
-	strcpy((char *)(page + 2), lp);		// path (folder;file)
-	HalReturnToFirmware(FIRMWARE_QUICKREBOOT);
 }
 
 // ---------------------------------------------------------------------------
@@ -400,14 +348,14 @@ static void wait_release()
 // ---------------------------------------------------------------------------
 
 enum {
-	K_LED, K_FAN, K_VIDEO, K_FLICKER, K_SHADOWC, K_HDD, K_BIOSCHECK, K_DASH,
+	K_LED, K_FAN, K_VIDEO, K_FLICKER, K_REPEAT, K_SHADOWC, K_HDD, K_BIOSCHECK, K_DASH,
 	K_DUALBOOT, K_LEDDUAL, K_DASHDUAL, K_IGRDASH, K_IGRGAME, K_IGRFULL,
 	K_CCI,		// not in nkpatcher.ini: tool for the CCI loaders
 	K_COUNT
 };
 
 static const char *const g_key_name[K_COUNT] = {
-	"LED", "FAN", "VIDEO", "FLICKER", "SHADOWC", "HDD", "BIOSCHECK", "DASH",
+	"LED", "FAN", "VIDEO", "FLICKER", "REPEATMODE", "SHADOWC", "HDD", "BIOSCHECK", "DASH",
 	"DUALBOOT", "LED_DUALBOOT", "DASH_DUALBOOT", "IGR_DASH", "IGR_GAME",
 	"IGR_FULL", "CCI LOADERS"
 };
@@ -417,6 +365,7 @@ static const char *const g_key_help[K_COUNT][2] = {
 	{ "Fan speed: default (20 %, factory) or 21 to 100 %.", "Left/Right: 1 %   LT/RT: 10 %" },
 	{ "Video: 0 = default, 1 = force 480p (component),", "2 = VGA (RGB + 480p). Kung Fu Chaos is never forced." },
 	{ "Flicker filter: 0 = default,", "1 to 5 = force it with that value." },
+	{ "Repeat mode: 1 = every video mode change is done twice, 0 = once.", "1 fixes some 480p games on a v1.6 Xbox. LT + A: change (beware)" },
 	{ "ShadowC: 1 = on, 0 = off.", "LT + A: change (beware)" },
 	{ "Partitions: 1 = F rest of the disk, 2 = F up to 137 GB + G.", "LT + A: change (beware)" },
 	{ "BIOS check: 1 = on (hacked BIOS: only the dash), 0 = off.", "LT + A: change (beware)" },
@@ -461,6 +410,7 @@ static void value_text(int k, char *out)
 	case K_FAN:	 if (g_ini.fan == 0 || g_ini.fan == 20) strcpy(out, "default"); else sprintf(out, "%d %%", g_ini.fan); break;
 	case K_VIDEO:	 sprintf(out, "%d  (%s)", g_ini.video, g_ini.video == 0 ? "default" : g_ini.video == 1 ? "480p" : "VGA"); break;
 	case K_FLICKER:	 if (g_ini.flicker == 0) strcpy(out, "0  (default)"); else sprintf(out, "%d", g_ini.flicker); break;
+	case K_REPEAT:	 sprintf(out, "%d  (%s)", g_ini.repeatmode, g_ini.repeatmode ? "on" : "off"); break;
 	case K_SHADOWC:	 sprintf(out, "%d  (%s)", g_ini.shadowc, g_ini.shadowc ? "on" : "off"); break;
 	case K_HDD:	 sprintf(out, "%d  (%s)", g_ini.hdd, g_ini.hdd == 1 ? "F" : "F + G"); break;
 	case K_BIOSCHECK: sprintf(out, "%d  (%s)", g_ini.bioscheck, g_ini.bioscheck ? "on" : "off"); break;
@@ -511,10 +461,11 @@ static void fan_step(int d)
 	}
 }
 
-// BIOSCHECK, HDD and SHADOWC only change with LT + A (2.11)
+// BIOSCHECK, HDD, SHADOWC (2.11) and REPEATMODE (2.20) only change with
+// LT + A
 static BOOL guarded(int k)
 {
-	return k == K_BIOSCHECK || k == K_HDD || k == K_SHADOWC;
+	return k == K_BIOSCHECK || k == K_HDD || k == K_SHADOWC || k == K_REPEAT;
 }
 
 static void beware(int k)
@@ -523,6 +474,8 @@ static void beware(int k)
 		status("Beware: BIOSCHECK can stop the console from booting. Hold LT + A.", C_WARN);
 	else if (k == K_HDD)
 		status("Beware: HDD can mount the disk partitions wrong. Hold LT + A.", C_WARN);
+	else if (k == K_REPEAT)
+		status("Beware: 0 can scramble some 480p games on a v1.6 Xbox. Hold LT + A.", C_WARN);
 	else
 		status("Beware: SHADOWC can affect the boot. Hold LT + A.", C_WARN);
 }
@@ -536,6 +489,7 @@ static void change(int k, int d)
 	case K_VIDEO:	 g_ini.video = wrap(g_ini.video, 0, 2, d); break;
 	case K_FLICKER:	 g_ini.flicker = wrap(g_ini.flicker, 0, 5, d); break;
 	case K_SHADOWC:	 g_ini.shadowc ^= 1; break;
+	case K_REPEAT:	 g_ini.repeatmode ^= 1; break;
 	case K_DUALBOOT: g_ini.dualboot ^= 1; break;
 	case K_HDD:	 g_ini.hdd = g_ini.hdd == 1 ? 2 : 1; break;
 	case K_BIOSCHECK: g_ini.bioscheck ^= 1; break;
@@ -584,11 +538,11 @@ static void draw_list(int sel, int top)
 		text(COL(16), y, v, C_VALUE);
 	}
 	(void)top;
-	fill(COL(0), ROW(18) + 6, SCR_W - 2 * MARGIN_X, 2, C_DIM);
-	text(COL(0), ROW(19), g_key_help[sel][0], C_TEXT);
-	text(COL(0), ROW(20), g_key_help[sel][1], C_DIM);
+	fill(COL(0), ROW(19) + 6, SCR_W - 2 * MARGIN_X, 2, C_DIM);	// 2.20: one line more
+	text(COL(0), ROW(20), g_key_help[sel][0], C_TEXT);
+	text(COL(0), ROW(21), g_key_help[sel][1], C_DIM);
 	if (g_status[0])
-		text(COL(0), ROW(21), g_status, g_status_color);
+		text(COL(0), ROW(22), g_status, g_status_color);
 	text(COL(0), ROW(23), "Up/Down: select   Left/Right: change   A: edit", C_DIM);
 	text(COL(0), ROW(24), "Start: save   Back: exit", C_DIM);
 }
@@ -1476,23 +1430,16 @@ static void cci_loaders()
 		status(restore ? "CCI loaders restored." : "CCI loaders patched.", C_OK);
 }
 
+// 2.20: always a full reboot (NKPatcher runs again with the new settings);
+// "launch the dash" is gone
 static void exit_menu()
 {
-	for (;;) {
-		DWORD b = dialog("Exit NKPConfig",
-				 "A: launch the dash (DASH)     X: full reboot",
-				 "B: back to the settings",
-				 B_A | B_X | B_B);
-		if (b == B_B)
-			return;
-		if (b == B_X)
-			HalReturnToFirmware(FIRMWARE_REBOOT);
-		if (b == B_A) {
-			launch_xbe(g_ini.dash);
-			status("Could not launch the dash (path not valid?).", C_WARN);
-			return;
-		}
-	}
+	DWORD b = dialog("Exit NKPConfig",
+			 "A: full reboot",
+			 "B: back to the settings",
+			 B_A | B_B);
+	if (b == B_A)
+		HalReturnToFirmware(FIRMWARE_REBOOT);
 }
 
 // ---------------------------------------------------------------------------
@@ -1505,7 +1452,7 @@ void __cdecl main()
 
 	mount_drives();
 	if (!video_init())
-		HalReturnToFirmware(FIRMWARE_QUICKREBOOT);
+		HalReturnToFirmware(FIRMWARE_REBOOT);	// 2.20: full reboot
 	input_init();
 
 	nkpini_defaults(&g_ini);
@@ -1525,7 +1472,7 @@ void __cdecl main()
 			if (sel != old)
 				g_status[0] = 0;	// the message was for the other line
 		}
-		if (guarded(sel)) {			// BIOSCHECK, HDD, SHADOWC
+		if (guarded(sel)) {			// BIOSCHECK, HDD, SHADOWC, REPEATMODE
 			if (pressed(B_LEFT) || pressed(B_RIGHT))
 				beware(sel);
 		} else {

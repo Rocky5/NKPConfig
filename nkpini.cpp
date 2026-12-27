@@ -1,5 +1,5 @@
 // nkpini.cpp - read / check / write nkpatcher.ini (NKPatcher 1.2)
-// NKPConfig 2.19 - NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
+// NKPConfig 2.20 - NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
 //
 // Copyright (C) 2026 soilengreen and Claude (Anthropic)
 // This program is free software; you can redistribute it and/or modify it
@@ -153,6 +153,7 @@ void nkpini_defaults(NkpIni *ini)
 	ini->shadowc = 1;
 	ini->hdd = 1;
 	ini->bioscheck = 1;
+	ini->repeatmode = 1;		// 2.20 (NKPatcher 1.2 U25)
 	copy(ini->dash, "E:\\dashboards\\unleashx\\default.xbe", sizeof(ini->dash));
 	ini->dualboot = 1;
 	copy(ini->led_dual, "ORANGE", sizeof(ini->led_dual));
@@ -199,6 +200,9 @@ static void set_key(NkpIni *ini, const char *key, char *val)
 	} else if (same(key, "BIOSCHECK")) {
 		v = dec(u);
 		if (v == 0 || v == 1) ini->bioscheck = v;
+	} else if (same(key, "REPEATMODE")) {
+		v = dec(u);
+		if (v == 0 || v == 1) ini->repeatmode = v;
 	} else if (same(key, "DASH")) {
 		if (nkpini_path_valid(val)) copy(ini->dash, val, sizeof(ini->dash));
 	} else if (same(key, "DASH_DUALBOOT")) {
@@ -274,6 +278,7 @@ int nkpini_save(const NkpIni *ini, const char *path)
 	fprintf(f, "FAN = %d\r\n", ini->fan);
 	fprintf(f, "VIDEO = %d\r\n", ini->video);
 	fprintf(f, "FLICKER = %d\r\n", ini->flicker);
+	fprintf(f, "REPEATMODE = %d\r\n", ini->repeatmode);
 	fprintf(f, "SHADOWC = %d\r\n", ini->shadowc);
 	fprintf(f, "HDD = %d\r\n", ini->hdd);
 	fprintf(f, "BIOSCHECK = %d\r\n", ini->bioscheck);
@@ -300,6 +305,9 @@ int nkpini_save(const NkpIni *ini, const char *path)
 	L("; VIDEO: 0 = default, 1 = force 480p (component), 2 = VGA (RGB + sync on");
 	L(";   green + 480p). Kung Fu Chaos is never forced (it stays in 480i).");
 	L("; FLICKER: 0 = default, 1 to 5 = force the flicker filter with that value");
+	L("; REPEATMODE: 1 = every video mode change (AvSetDisplayMode) is done twice:");
+	L(";   it fixes the scrambled picture of some games in 480p on a v1.6 Xbox");
+	L(";   (Serious Sam, Fable, Panzer Dragoon Orta...). 0 = once. NKPatcher U25+.");
 	L("; SHADOWC: 1 = on, 0 = off");
 	L("; HDD: 1 = F takes the rest of the disk, 2 = F up to 137 GB and G the rest");
 	L(";   (only for disks without their own partition table)");

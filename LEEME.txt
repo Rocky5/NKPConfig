@@ -1,7 +1,13 @@
-NKPConfig 2.19 - editor de nkpatcher.ini para la Xbox
+NKPConfig 2.20 - editor de nkpatcher.ini para la Xbox
 NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
 =============================================================================
 
+ 2.20: nueva linea REPEATMODE (NKPatcher 1.2 U25): 1 = cada cambio de modo
+ de video se hace dos veces, arregla la imagen revuelta ("scrambled") de
+ algunos juegos en 480p en una v1.6 (Serious Sam, Fable, Panzer Dragoon
+ Orta...); 0 = una vez. Por defecto 1. Solo cambia con LT + A, como
+ BIOSCHECK, HDD y SHADOWC. Al salir ya no se puede lanzar el dash: siempre
+ reinicio completo.
  2.19: CCI LOADERS cambia los loaders antiguos por el moderno si hay un
  attach.bin junto a NKPConfig (ver CCI LOADERS mas abajo).
  2.18: al guardar ya no se hace la copia E:\NKP12\nkpatcher.bak.
@@ -92,8 +98,9 @@ USO
 
  Lista de ajustes:
    Arriba / Abajo      elegir ajuste (tambien el stick izquierdo)
-   Izquierda / Derecha cambiar el valor (no en BIOSCHECK, HDD, SHADOWC)
-   LT + A              BIOSCHECK, HDD, SHADOWC: cambiar (cuidado)
+   Izquierda / Derecha cambiar el valor (no en BIOSCHECK, HDD, SHADOWC,
+                       REPEATMODE)
+   LT + A              BIOSCHECK, HDD, SHADOWC, REPEATMODE: cambiar (cuidado)
    LT / RT             FAN de 10 en 10
    A                   DASH / DASH_DUALBOOT: explorador de archivos
                        IGR_*: capturar una combinacion
@@ -101,7 +108,8 @@ USO
    X                   IGR_*: OFF / volver al valor anterior
    A                   CCI LOADERS: parchear / restaurar los loaders CCI
    Start               guardar
-   Back                salir (pregunta si hay cambios sin guardar)
+   Back                salir (pregunta si hay cambios sin guardar) y
+                       reinicio completo
 
  Explorador (1.1): unidades C: E: F: G:, carpetas y solo los .xbe, por
    orden alfabetico. Empieza en la carpeta del dash actual.
@@ -141,8 +149,8 @@ USO
  Captura del IGR: manten pulsados los botones de la combinacion 2 segundos
    (minimo 2 botones). 8 segundos sin pulsar nada = cancelar.
 
- Al salir: A lanza el dash de DASH, X hace un reinicio completo (para que
-   NKPatcher aplique los cambios), B vuelve a los ajustes.
+ Al salir (2.20): A hace un reinicio completo (NKPatcher arranca de nuevo y
+   aplica los cambios), B vuelve a los ajustes.
 
  Al guardar el fichero se escribe entero (los ajustes al principio y la ayuda
  en ingles al final); las lineas que no sean de NKPatcher se pierden. Desde
