@@ -1,94 +1,41 @@
-# NKPConfig
+NKPConfig 2.20: on-console settings editor for NKPatcher 1.2
 
-On-console editor of `E:\NKP12\nkpatcher.ini` for **NKPatcher 1.2** (original Xbox).
-Change every NKPatcher setting with the controller, pick dashboards with a
-file browser and patch the CCI loaders of your games, all without a PC.
+soilengreen and Claude (Anthropic) 2026, GPL v2
 
-## Features
+It edits E:\NKP12\nkpatcher.ini on the console with the controller, with no PC needed.
 
-- **All the settings of `nkpatcher.ini`** (NKPatcher 1.2 U17 or later;
-  BIOSCHECK needs U20), with the same rules as NKPatcher, so it never writes
-  a value that is not valid:
-  LED, FAN, VIDEO, FLICKER, REPEATMODE, SHADOWC, HDD, BIOSCHECK, DASH, DUALBOOT,
-  LED_DUALBOOT, DASH_DUALBOOT, IGR_DASH, IGR_GAME, IGR_FULL.
-- **REPEATMODE** (2.20, needs NKPatcher 1.2 U25): 1 = every video mode change
-  is done twice, which fixes the scrambled picture of some games in 480p on a
-  v1.6 Xbox (Serious Sam, Fable, Panzer Dragoon Orta...) without the 480p game
-  loaders; 0 = once.
-- **File browser** for `DASH` / `DASH_DUALBOOT`: drives C, E, F, G, folders and
-  only `.xbe` files. On-screen keyboard as well.
-- **IGR capture**: hold the button combination for 2 seconds.
-- **CCI LOADERS**: patches the Repackinator loader (Hermes attach, old and new
-  `.cso` versions) so it accepts `.cci` images under NKPatcher, the same patch
-  as `parchear_loader_cci.bat` on the PC. Searches `E:\Games`, `F:\Games`,
-  `G:\Games` or a folder you choose. The original is kept as
-  `default.xbe.cerbios` and can be restored from the same menu.
-  If an `attach.bin` (the modern Repackinator loader, unpatched, renamed; not
-  included) is next to NKPConfig, every OLD loader is replaced by the modern
-  one with the certificate (title ID, title, regions, keys) and the icon of
-  the old one, and then patched. Restore gives the old one back.
-- On exit: full reboot, so NKPatcher runs again and applies the changes.
-
-## Controls
-
-| Button | Settings list |
-|---|---|
-| Up / Down | choose a setting |
-| Left / Right | change the value (not BIOSCHECK, HDD, SHADOWC, REPEATMODE) |
-| LT + A | BIOSCHECK, HDD, SHADOWC, REPEATMODE: change (beware) |
-| LT / RT | FAN in steps of 10 % |
-| A | DASH: file browser · IGR: capture · CCI LOADERS: patch / restore |
-| Y | DASH: on-screen keyboard |
-| X | IGR: OFF / previous value |
-| Start | save |
-| Back | exit (full reboot) |
-
-## Install
-
-`make_nkpconfig.bat` leaves everything in the `NKPConfig` folder: copy it to
-the Xbox, for example to `E:\Apps\`, and launch `default.xbe`.
-
-It holds `default.jpg` (icon for the dashboards) and, for **XBMC4Gamers**,
-`default.tbn`, `fanart.jpg`, `icon.png` and the `_resources` folder (artwork,
-screenshots and the `default.xml` synopsis), all unpacked from
-`_resources.zip`. Enable the _Resources settings in XBMC4Gamers.
-
-## Building
-
-You need the **Microsoft Xbox Development Kit (XDK)** with Visual Studio .NET
-2003. The XDK is **not** included and is not part of this project.
-
-- `make_nkpconfig.bat` (double click works if the `XDK` variable is set), or
-- open `NKPConfig.vcproj` and build `Release | Xbox`.
-
-The result is `NKPConfig\default.xbe` (Title ID `4E4B0012`) with the icon inside
-(`titleimage.bmp` → `bundler` → `/TITLEIMAGE`).
-
-## Files
-
-| File | |
-|---|---|
-| `nkpconfig.cpp` | program: screen, controller, menus, browser, CCI tool |
-| `nkpini.cpp/.h` | read, check and write `nkpatcher.ini` (plain C) |
-| `ccipatch.cpp/.h` | CCI loader patch with its own SHA1 (plain C) |
-| `font.h` | 8x16 font from DejaVu Sans Mono |
-| `titleimage.bmp`, `titleimage.rdf` | icon inside the XBE |
-| `unzip_store.vbs` | unpacks `_resources.zip` (made with no compression) when building |
-| `_resources.zip` | `default.jpg` (icon for the dashboards) and the XBMC4Gamers artwork, screenshots and synopsis (unpacked by `make_nkpconfig.bat`) |
-| `LEEME.txt` | full notes (Spanish) |
-
-## Credits
-
-- **soilengreen and Claude (Anthropic), 2026**: NKPConfig and NKPatcher 1.2.
-- **rmenhal**: the original NKPatcher.
-- **Team Resurgent**: CCI format and Repackinator / Hermes loader.
-- **DejaVu fonts / Bitstream**: the font used in `font.h`.
-
-If any credit is missing or wrong, please accept my apologies and let me know
-so I can correct it.
-
-## License
-
-NKPConfig is free software under the **GNU General Public License version 2**
-(see `COPYING`). The font in `font.h` keeps its own license (Bitstream Vera /
-DejaVu, see `LICENSE-font.txt`).
+Settings
+Every nkpatcher.ini setting: LED, FAN, VIDEO, FLICKER, REPEATMODE, SHADOWC, HDD, BIOSCHECK, DASH, DUALBOOT, LED_DUALBOOT, DASH_DUALBOOT, IGR_DASH, IGR_GAME and IGR_FULL.
+Validated with NKPatcher's own rules, so NKPConfig never writes a value NKPatcher would reject. FAN 20 % is shown as "default".
+Each setting has a two-line help text on screen.
+Guarded settings: BIOSCHECK, HDD, SHADOWC and REPEATMODE only change with LT + A. Pressing A alone shows a red "Beware: …" warning that explains the risk, and moving to another setting clears it.
+REPEATMODE (new in 2.20, needs NKPatcher U25): 1 (the default) fixes the scrambled picture of some games in 480p on a v1.6 Xbox, such as Serious Sam, Fable or Panzer Dragoon Orta. 0 turns it off.
+Dashboards and IGR
+File browser for DASH and DASH_DUALBOOT: drives C, E, F, G, with folders and only .xbe files shown. It starts in the current dashboard's folder.
+On-screen keyboard to type a path by hand. A path is only accepted if it is valid for NKPatcher (127 characters at most).
+IGR capture: hold the button combination for 2 seconds to record it. X turns an IGR off or restores the previous one.
+CCI LOADERS
+Patches the Repackinator (Hermes) loader of every CCI game so it accepts .cci images under NKPatcher. It is the same patch as the PC .bat.
+Searches E:\Games, F:\Games, G:\Games or a folder you choose. It shows the count and asks for confirmation before changing anything.
+The original is kept as default.xbe.cerbios. Restore puts it back.
+Modern loader: if attach.bin (the modern loader, unpatched, not included) is next to NKPConfig, every OLD loader is replaced by the modern one. NKPConfig keeps the game's certificate (Title ID, title, regions, keys) and icon, and recomputes the section SHA1s before patching.
+A summary at the end lists the folders that had problems.
+Saving and exit
+The whole file is written on save: settings first, English help after, about 2.5 KB. NKPConfig warns if the file would go over NKPatcher's 8 KB read limit. No .bak copy is made.
+Exit (2.20): always a full reboot, so NKPatcher runs again with the new settings. NKPConfig asks first if there are unsaved changes. The old "launch the dash" choice is gone.
+Build and install
+Built with the Xbox XDK. make_nkpconfig.bat creates a NKPConfig\ folder with default.xbe and the unpacked resources. Copy that folder to the Xbox (for example E:\Apps\).
+Artwork included: a default.jpg icon for dashboards, plus default.tbn, fanart.jpg, icon.png and _resources for XBMC4Gamers.
+Picture: a full-screen linear texture, so it looks right in 480i, 480p, 720p and 1080i.
+License: GPL v2. The font has its own license (LICENSE-font.txt).
+Controls
+Button	Action
+Up / Down	choose a setting
+Left / Right	change the value (not the guarded settings)
+LT + A	change BIOSCHECK, HDD, SHADOWC, REPEATMODE
+LT / RT	FAN in steps of 10 %
+A	DASH: file browser · IGR: capture · CCI LOADERS: patch / restore
+Y	DASH: on-screen keyboard
+X	IGR: off / previous value
+Start	save
+Back	exit (full reboot)
