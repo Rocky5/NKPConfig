@@ -5,8 +5,10 @@ NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
  2.20: nueva linea REPEATMODE (NKPatcher 1.2 U25): 1 = cada cambio de modo
  de video se hace dos veces, arregla la imagen revuelta ("scrambled") de
  algunos juegos en 480p en una v1.6 (Serious Sam, Fable, Panzer Dragoon
- Orta...); 0 = una vez. Por defecto 1. Solo cambia con LT + A, como
- BIOSCHECK, HDD y SHADOWC. Al salir ya no se puede lanzar el dash: siempre
+ Orta...); 0 = una vez. Por defecto 1. BIOSCHECK, SHADOWC y REPEATMODE
+ solo piden LT + A (y avisan) al pasar de 1 a 0; de 0 a 1 cambian como las
+ demas (Izquierda / Derecha o A), sin aviso. HDD sigue igual, siempre con
+ LT + A. Al salir ya no se puede lanzar el dash: siempre
  reinicio completo.
  2.19: CCI LOADERS cambia los loaders antiguos por el moderno si hay un
  attach.bin junto a NKPConfig (ver CCI LOADERS mas abajo).
@@ -98,9 +100,11 @@ USO
 
  Lista de ajustes:
    Arriba / Abajo      elegir ajuste (tambien el stick izquierdo)
-   Izquierda / Derecha cambiar el valor (no en BIOSCHECK, HDD, SHADOWC,
-                       REPEATMODE)
-   LT + A              BIOSCHECK, HDD, SHADOWC, REPEATMODE: cambiar (cuidado)
+   Izquierda / Derecha cambiar el valor (no en HDD, ni en BIOSCHECK, SHADOWC
+                       y REPEATMODE cuando estan a 1)
+   A                   BIOSCHECK, SHADOWC, REPEATMODE a 0: ponerlas a 1
+   LT + A              HDD, y BIOSCHECK, SHADOWC, REPEATMODE de 1 a 0:
+                       cambiar (cuidado)
    LT / RT             FAN de 10 en 10
    A                   DASH / DASH_DUALBOOT: explorador de archivos
                        IGR_*: capturar una combinacion

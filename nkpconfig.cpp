@@ -22,8 +22,9 @@
 //   Start            save
 //   Back             exit (asks to save if there are changes), then full
 //                    reboot (2.20: the "launch the dash" choice is gone)
-//   LT + A           BIOSCHECK, HDD, SHADOWC, REPEATMODE: change (A alone:
-//                    "Beware" warning)
+//   LT + A           HDD; BIOSCHECK, SHADOWC, REPEATMODE from 1 to 0: change
+//                    (A alone: "Beware" warning). From 0 to 1 they change
+//                    with Left / Right or A, with no warning.
 
 #include <xtl.h>
 #include <stdio.h>
@@ -365,10 +366,10 @@ static const char *const g_key_help[K_COUNT][2] = {
 	{ "Fan speed: default (20 %, factory) or 21 to 100 %.", "Left/Right: 1 %   LT/RT: 10 %" },
 	{ "Video: 0 = default, 1 = force 480p (component),", "2 = VGA (RGB + 480p). Kung Fu Chaos is never forced." },
 	{ "Flicker filter: 0 = default,", "1 to 5 = force it with that value." },
-	{ "Repeat mode: 1 = every video mode change is done twice, 0 = once.", "1 fixes some 480p games on a v1.6 Xbox. LT + A: change (beware)" },
-	{ "ShadowC: 1 = on, 0 = off.", "LT + A: change (beware)" },
+	{ "Repeat mode: 1 = every video mode change is done twice, 0 = once.", "1 fixes some 480p games on a v1.6. To 0: LT + A (beware)" },
+	{ "ShadowC: 1 = on, 0 = off.", "To 1: Left/Right or A. To 0: LT + A (beware)" },
 	{ "Partitions: 1 = F rest of the disk, 2 = F up to 137 GB + G.", "LT + A: change (beware)" },
-	{ "BIOS check: 1 = on (hacked BIOS: only the dash), 0 = off.", "LT + A: change (beware)" },
+	{ "BIOS check: 1 = on (hacked BIOS: only the dash), 0 = off.", "To 1: Left/Right or A. To 0: LT + A (beware)" },
 	{ "First dash on normal boot (C: E: F: G: X: Y: Z: or \\Device\\...).", "A: browse for the .xbe   Y: type it (on-screen keyboard)" },
 	{ "Dual boot (switch on with the tray open): 1 = on, 0 = off.", "" },
 	{ "LED colour in dual boot mode.", "Left/Right: colour name." },
@@ -461,11 +462,22 @@ static void fan_step(int d)
 	}
 }
 
-// BIOSCHECK, HDD, SHADOWC (2.11) and REPEATMODE (2.20) only change with
-// LT + A
+// HDD (2.11) only changes with LT + A. BIOSCHECK, SHADOWC (2.11) and
+// REPEATMODE (2.20) only with LT + A from 1 to 0; from 0 to 1 they change
+// like the other settings (Left / Right, or A), with no warning.
+static BOOL safe_on(int k)
+{
+	return k == K_BIOSCHECK || k == K_SHADOWC || k == K_REPEAT;
+}
+
 static BOOL guarded(int k)
 {
-	return k == K_BIOSCHECK || k == K_HDD || k == K_SHADOWC || k == K_REPEAT;
+	if (k == K_HDD)
+		return TRUE;
+	if (k == K_BIOSCHECK) return g_ini.bioscheck != 0;
+	if (k == K_SHADOWC)   return g_ini.shadowc != 0;
+	if (k == K_REPEAT)    return g_ini.repeatmode != 0;
+	return FALSE;
 }
 
 static void beware(int k)
@@ -1472,7 +1484,7 @@ void __cdecl main()
 			if (sel != old)
 				g_status[0] = 0;	// the message was for the other line
 		}
-		if (guarded(sel)) {			// BIOSCHECK, HDD, SHADOWC, REPEATMODE
+		if (guarded(sel)) {			// HDD; BIOSCHECK, SHADOWC, REPEATMODE at 1
 			if (pressed(B_LEFT) || pressed(B_RIGHT))
 				beware(sel);
 		} else {
@@ -1496,6 +1508,8 @@ void __cdecl main()
 				} else {
 					beware(sel);
 				}
+			} else if (safe_on(sel)) {	// at 0: A sets it to 1
+				change(sel, 1);
 			} else if (sel == K_DASH) {
 				if (browser("DASH (first dash, normal boot): choose the .xbe", g_ini.dash))
 					status("Dash chosen.", C_OK);
