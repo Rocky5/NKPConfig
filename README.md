@@ -9,8 +9,12 @@ file browser and patch the CCI loaders of your games, all without a PC.
 - **All the settings of `nkpatcher.ini`** (NKPatcher 1.2 U17 or later;
   BIOSCHECK needs U20), with the same rules as NKPatcher, so it never writes
   a value that is not valid:
-  LED, FAN, VIDEO, FLICKER, REPEATMODE, SHADOWC, HDD, BIOSCHECK, DASH, DUALBOOT,
+  LED, FAN, VIDEO, FLICKER, REPEATMODE, SHADOWC, HDD, UDMA, BIOSCHECK, DASH, DUALBOOT,
   LED_DUALBOOT, DASH_DUALBOOT, IGR_DASH, IGR_GAME, IGR_FULL.
+- **UDMA** (2.21, needs NKPatcher 1.2 U26): hard disk speed. 2 = default
+  (UDMA 2, 33 MB/s), 3 / 4 / 5 = UDMA 44 / 66 / 100 MB/s if the disk has it.
+  3 or more needs an 80-wire cable. Going up needs LT + A; going down is free.
+  Booting with the tray open always uses UDMA 2.
 - **REPEATMODE** (2.20, needs NKPatcher 1.2 U25): 1 = every video mode change
   is done twice, which fixes the scrambled picture of some games in 480p on a
   v1.6 Xbox (Serious Sam, Fable, Panzer Dragoon Orta...) without the 480p game
@@ -36,7 +40,7 @@ file browser and patch the CCI loaders of your games, all without a PC.
 | Up / Down | choose a setting |
 | Left / Right | change the value (not HDD, nor BIOSCHECK, SHADOWC, REPEATMODE when they are 1) |
 | A | BIOSCHECK, SHADOWC, REPEATMODE at 0: set to 1 |
-| LT + A | HDD, and BIOSCHECK, SHADOWC, REPEATMODE from 1 to 0: change (beware) |
+| LT + A | HDD, and BIOSCHECK, SHADOWC, REPEATMODE from 1 to 0: change (beware); UDMA: one step up |
 | LT / RT | FAN in steps of 10 % |
 | A | DASH: file browser · IGR: capture · CCI LOADERS: patch / restore |
 | Y | DASH: on-screen keyboard |

@@ -1,7 +1,13 @@
-NKPConfig 2.20 - editor de nkpatcher.ini para la Xbox
+NKPConfig 2.21 - editor de nkpatcher.ini para la Xbox
 NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
 =============================================================================
 
+ 2.21: nueva linea UDMA (NKPatcher 1.2 U26), debajo de HDD: velocidad del
+ disco duro. 2 = la de siempre (UDMA 2, 33 MB/s, por defecto), 3 / 4 / 5 =
+ UDMA 44 / 66 / 100 MB/s si el disco la tiene. Subirla pide LT + A (con A
+ sola o Derecha sale el aviso); bajarla con Izquierda es directo. UDMA 3 o
+ mas necesita un cable de 80 hilos. Arrancando con la bandeja abierta
+ NKPatcher siempre usa UDMA 2.
  2.20: nueva linea REPEATMODE (NKPatcher 1.2 U25): 1 = cada cambio de modo
  de video se hace dos veces, arregla la imagen revuelta ("scrambled") de
  algunos juegos en 480p en una v1.6 (Serious Sam, Fable, Panzer Dragoon
@@ -105,6 +111,8 @@ USO
    A                   BIOSCHECK, SHADOWC, REPEATMODE a 0: ponerlas a 1
    LT + A              HDD, y BIOSCHECK, SHADOWC, REPEATMODE de 1 a 0:
                        cambiar (cuidado)
+                       UDMA: subir un paso (cuidado)
+   Izquierda en UDMA   bajar (directo)
    LT / RT             FAN de 10 en 10
    A                   DASH / DASH_DUALBOOT: explorador de archivos
                        IGR_*: capturar una combinacion

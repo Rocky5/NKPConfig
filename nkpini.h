@@ -1,5 +1,5 @@
 // nkpini.h - read / check / write nkpatcher.ini (NKPatcher 1.2)
-// NKPConfig 2.20 - NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
+// NKPConfig 2.21 - NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
 //
 // Copyright (C) 2026 soilengreen and Claude (Anthropic)
 // This program is free software; you can redistribute it and/or modify it
@@ -29,6 +29,7 @@ typedef struct NkpIni {
 	int	hdd;				// 1 / 2
 	int	bioscheck;			// 1 check the BIOS / 0 not
 	int	repeatmode;			// 2.20: 1 AvSetDisplayMode twice / 0 once
+	int	udma;				// 2.21: 2 kernel's, 3 / 4 / 5 UDMA
 	char	dash[NKPINI_PATH_MAX];
 	int	dualboot;			// 0 / 1
 	char	led_dual[NKPINI_LED_MAX];

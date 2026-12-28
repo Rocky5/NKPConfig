@@ -1,5 +1,5 @@
 // nkpconfig.cpp - NKPConfig: editor of E:\NKP12\nkpatcher.ini on the Xbox
-// NKPConfig 2.20 - NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
+// NKPConfig 2.21 - NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
 //
 // Copyright (C) 2026 soilengreen and Claude (Anthropic)
 // This program is free software; you can redistribute it and/or modify it
@@ -22,6 +22,8 @@
 //   Start            save
 //   Back             exit (asks to save if there are changes), then full
 //                    reboot (2.20: the "launch the dash" choice is gone)
+//   UDMA (2.21)      Left: down (free). Right / A: "Beware". LT + A: one
+//                    step up (2 -> 3 -> 4 -> 5)
 //   LT + A           HDD; BIOSCHECK, SHADOWC, REPEATMODE from 1 to 0: change
 //                    (A alone: "Beware" warning). From 0 to 1 they change
 //                    with Left / Right or A, with no warning.
@@ -34,7 +36,7 @@
 #include "ccipatch.h"
 #include "font.h"
 
-#define APP_TITLE	"NKPConfig 2.20 - NKPatcher 1.2 settings"
+#define APP_TITLE	"NKPConfig 2.21 - NKPatcher 1.2 settings"
 #define INI_PATH	"E:\\NKP12\\nkpatcher.ini"
 #define NKP_DIR		"E:\\NKP12"
 
@@ -349,14 +351,14 @@ static void wait_release()
 // ---------------------------------------------------------------------------
 
 enum {
-	K_LED, K_FAN, K_VIDEO, K_FLICKER, K_REPEAT, K_SHADOWC, K_HDD, K_BIOSCHECK, K_DASH,
+	K_LED, K_FAN, K_VIDEO, K_FLICKER, K_REPEAT, K_SHADOWC, K_HDD, K_UDMA, K_BIOSCHECK, K_DASH,
 	K_DUALBOOT, K_LEDDUAL, K_DASHDUAL, K_IGRDASH, K_IGRGAME, K_IGRFULL,
 	K_CCI,		// not in nkpatcher.ini: tool for the CCI loaders
 	K_COUNT
 };
 
 static const char *const g_key_name[K_COUNT] = {
-	"LED", "FAN", "VIDEO", "FLICKER", "REPEATMODE", "SHADOWC", "HDD", "BIOSCHECK", "DASH",
+	"LED", "FAN", "VIDEO", "FLICKER", "REPEATMODE", "SHADOWC", "HDD", "UDMA", "BIOSCHECK", "DASH",
 	"DUALBOOT", "LED_DUALBOOT", "DASH_DUALBOOT", "IGR_DASH", "IGR_GAME",
 	"IGR_FULL", "CCI LOADERS"
 };
@@ -369,6 +371,7 @@ static const char *const g_key_help[K_COUNT][2] = {
 	{ "Repeat mode: 1 = every video mode change is done twice, 0 = once.", "1 fixes some 480p games on a v1.6. To 0: LT + A (beware)" },
 	{ "ShadowC: 1 = on, 0 = off.", "To 1: Left/Right or A. To 0: LT + A (beware)" },
 	{ "Partitions: 1 = F rest of the disk, 2 = F up to 137 GB + G.", "LT + A: change (beware)" },
+	{ "Disk speed: 2 = default, 3 / 4 / 5 = UDMA 44 / 66 / 100 MB/s.", "Up: LT + A (80-wire cable). Tray open at boot: always 2." },
 	{ "BIOS check: 1 = on (hacked BIOS: only the dash), 0 = off.", "To 1: Left/Right or A. To 0: LT + A (beware)" },
 	{ "First dash on normal boot (C: E: F: G: X: Y: Z: or \\Device\\...).", "A: browse for the .xbe   Y: type it (on-screen keyboard)" },
 	{ "Dual boot (switch on with the tray open): 1 = on, 0 = off.", "" },
@@ -414,6 +417,9 @@ static void value_text(int k, char *out)
 	case K_REPEAT:	 sprintf(out, "%d  (%s)", g_ini.repeatmode, g_ini.repeatmode ? "on" : "off"); break;
 	case K_SHADOWC:	 sprintf(out, "%d  (%s)", g_ini.shadowc, g_ini.shadowc ? "on" : "off"); break;
 	case K_HDD:	 sprintf(out, "%d  (%s)", g_ini.hdd, g_ini.hdd == 1 ? "F" : "F + G"); break;
+	case K_UDMA:	 sprintf(out, "%d  (%s)", g_ini.udma,
+			 g_ini.udma == 2 ? "default, 33 MB/s" : g_ini.udma == 3 ? "44 MB/s" :
+			 g_ini.udma == 4 ? "66 MB/s" : "100 MB/s"); break;
 	case K_BIOSCHECK: sprintf(out, "%d  (%s)", g_ini.bioscheck, g_ini.bioscheck ? "on" : "off"); break;
 	case K_DASH:	 strcpy(out, g_ini.dash); break;
 	case K_DUALBOOT: sprintf(out, "%d  (%s)", g_ini.dualboot, g_ini.dualboot ? "on" : "off"); break;
@@ -486,6 +492,8 @@ static void beware(int k)
 		status("Beware: BIOSCHECK can stop the console from booting. Hold LT + A.", C_WARN);
 	else if (k == K_HDD)
 		status("Beware: HDD can mount the disk partitions wrong. Hold LT + A.", C_WARN);
+	else if (k == K_UDMA)
+		status("Beware: UDMA 3-5 need an 80-wire cable. Hold LT + A.", C_WARN);
 	else if (k == K_REPEAT)
 		status("Beware: 0 can scramble some 480p games on a v1.6 Xbox. Hold LT + A.", C_WARN);
 	else
@@ -504,6 +512,8 @@ static void change(int k, int d)
 	case K_REPEAT:	 g_ini.repeatmode ^= 1; break;
 	case K_DUALBOOT: g_ini.dualboot ^= 1; break;
 	case K_HDD:	 g_ini.hdd = g_ini.hdd == 1 ? 2 : 1; break;
+	case K_UDMA:	 g_ini.udma += d; if (g_ini.udma < 2) g_ini.udma = 2;
+			 if (g_ini.udma > 5) g_ini.udma = 5; break;
 	case K_BIOSCHECK: g_ini.bioscheck ^= 1; break;
 	}
 }
@@ -550,13 +560,13 @@ static void draw_list(int sel, int top)
 		text(COL(16), y, v, C_VALUE);
 	}
 	(void)top;
-	fill(COL(0), ROW(19) + 6, SCR_W - 2 * MARGIN_X, 2, C_DIM);	// 2.20: one line more
-	text(COL(0), ROW(20), g_key_help[sel][0], C_TEXT);
-	text(COL(0), ROW(21), g_key_help[sel][1], C_DIM);
+	fill(COL(0), ROW(20) + 6, SCR_W - 2 * MARGIN_X, 2, C_DIM);	// 2.21: one line more
+	text(COL(0), ROW(21), g_key_help[sel][0], C_TEXT);
+	text(COL(0), ROW(22), g_key_help[sel][1], C_DIM);
 	if (g_status[0])
-		text(COL(0), ROW(22), g_status, g_status_color);
-	text(COL(0), ROW(23), "Up/Down: select   Left/Right: change   A: edit", C_DIM);
-	text(COL(0), ROW(24), "Start: save   Back: exit", C_DIM);
+		text(COL(0), ROW(23), g_status, g_status_color);
+	text(COL(0), ROW(24), "Up/Down: select   Left/Right: change   A: edit", C_DIM);
+	text(COL(0), ROW(25), "Start: save   Back: exit", C_DIM);
 }
 
 static void draw_box(int r0, int r1)
@@ -1484,7 +1494,12 @@ void __cdecl main()
 			if (sel != old)
 				g_status[0] = 0;	// the message was for the other line
 		}
-		if (guarded(sel)) {			// HDD; BIOSCHECK, SHADOWC, REPEATMODE at 1
+		if (sel == K_UDMA) {			// 2.21: down free, up LT + A
+			if (pressed(B_LEFT))
+				change(sel, -1);
+			if (pressed(B_RIGHT) && g_ini.udma < 5)
+				beware(sel);
+		} else if (guarded(sel)) {		// HDD; BIOSCHECK, SHADOWC, REPEATMODE at 1
 			if (pressed(B_LEFT) || pressed(B_RIGHT))
 				beware(sel);
 		} else {
@@ -1501,7 +1516,16 @@ void __cdecl main()
 				keyboard("DASH_DUALBOOT (first dash, dual boot)", g_ini.dash_dual, NKPINI_PATH_MAX);
 		}
 		if (pressed(B_A)) {
-			if (guarded(sel)) {
+			if (sel == K_UDMA) {		// 2.21: LT + A one step up
+				if (g_ini.udma < 5) {
+					if (g_held & B_LT) {
+						change(sel, 1);
+						status("Changed. Beware: 80-wire cable only.", C_WARN);
+					} else {
+						beware(sel);
+					}
+				}
+			} else if (guarded(sel)) {
 				if (g_held & B_LT) {
 					change(sel, 1);
 					status("Changed. Beware: check it before saving.", C_WARN);

@@ -1,5 +1,5 @@
 // nkpini.cpp - read / check / write nkpatcher.ini (NKPatcher 1.2)
-// NKPConfig 2.20 - NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
+// NKPConfig 2.21 - NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
 //
 // Copyright (C) 2026 soilengreen and Claude (Anthropic)
 // This program is free software; you can redistribute it and/or modify it
@@ -154,6 +154,7 @@ void nkpini_defaults(NkpIni *ini)
 	ini->hdd = 1;
 	ini->bioscheck = 1;
 	ini->repeatmode = 1;		// 2.20 (NKPatcher 1.2 U25)
+	ini->udma = 2;			// 2.21 (NKPatcher 1.2 U26)
 	copy(ini->dash, "E:\\dashboards\\unleashx\\default.xbe", sizeof(ini->dash));
 	ini->dualboot = 1;
 	copy(ini->led_dual, "ORANGE", sizeof(ini->led_dual));
@@ -200,6 +201,9 @@ static void set_key(NkpIni *ini, const char *key, char *val)
 	} else if (same(key, "BIOSCHECK")) {
 		v = dec(u);
 		if (v == 0 || v == 1) ini->bioscheck = v;
+	} else if (same(key, "UDMA")) {
+		v = dec(u);
+		if (v >= 2 && v <= 5) ini->udma = v;
 	} else if (same(key, "REPEATMODE")) {
 		v = dec(u);
 		if (v == 0 || v == 1) ini->repeatmode = v;
@@ -281,6 +285,7 @@ int nkpini_save(const NkpIni *ini, const char *path)
 	fprintf(f, "REPEATMODE = %d\r\n", ini->repeatmode);
 	fprintf(f, "SHADOWC = %d\r\n", ini->shadowc);
 	fprintf(f, "HDD = %d\r\n", ini->hdd);
+	fprintf(f, "UDMA = %d\r\n", ini->udma);
 	fprintf(f, "BIOSCHECK = %d\r\n", ini->bioscheck);
 	fprintf(f, "DASH = %s\r\n", ini->dash);
 	fprintf(f, "DUALBOOT = %d\r\n", ini->dualboot);
@@ -311,6 +316,10 @@ int nkpini_save(const NkpIni *ini, const char *path)
 	L("; SHADOWC: 1 = on, 0 = off");
 	L("; HDD: 1 = F takes the rest of the disk, 2 = F up to 137 GB and G the rest");
 	L(";   (only for disks without their own partition table)");
+	L("; UDMA: hard disk speed. 2 = default (UDMA 2, 33 MB/s), 3 / 4 / 5 = UDMA 3 /");
+	L(";   4 / 5 (44 / 66 / 100 MB/s), if the disk has it. 3 or more needs an 80-wire");
+	L(";   cable: with the original 40-wire cable it can damage the data on the disk.");
+	L(";   Booting with the tray open always uses UDMA 2. NKPatcher U26 or later.");
 	L("; BIOSCHECK: 1 = check that the BIOS is an original Microsoft one (with a");
 	L(";   hacked BIOS nothing is patched, only the dash starts); 0 = do not check,");
 	L(";   always patch. WARNING: with a hacked BIOS the console will not boot.");
