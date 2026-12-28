@@ -17,9 +17,13 @@
  * Checked with the same rules as NKPatcher, so it never writes a value
    NKPatcher would reject. FAN 20 % is shown as "default".
  * Each setting has two lines of help on screen.
- * Guarded settings: BIOSCHECK, HDD, SHADOWC and REPEATMODE only change
-   with LT + A. A alone shows a red "Beware: ..." warning that explains
-   the risk; moving to another setting clears it.
+ * Guarded settings (LT + A to change; A alone shows a red "Beware: ..."
+   warning that explains the risk, cleared when you move to another
+   setting):
+     HDD                            always
+     BIOSCHECK, SHADOWC, REPEATMODE only from 1 to 0. From 0 to 1 they
+                                    change like the other settings (Left /
+                                    Right, or A), with no warning.
  * REPEATMODE (new in 2.20, needs NKPatcher 1.2 U25):
      1 = every video mode change is done twice (default). Fixes the
          scrambled picture of some games in 480p on a v1.6 Xbox
@@ -84,11 +88,13 @@
  6. CONTROLS
 -----------------------------------------------------------------------------
    Up / Down       choose a setting (also the left stick)
-   Left / Right    change the value (not BIOSCHECK, HDD, SHADOWC,
-                   REPEATMODE)
-   LT + A          BIOSCHECK, HDD, SHADOWC, REPEATMODE: change (beware)
+   Left / Right    change the value (not HDD, nor BIOSCHECK, SHADOWC,
+                   REPEATMODE when they are 1)
+   LT + A          HDD, and BIOSCHECK, SHADOWC, REPEATMODE from 1 to 0:
+                   change (beware)
    LT / RT         FAN in steps of 10 %
-   A               DASH / DASH_DUALBOOT: file browser
+   A               BIOSCHECK, SHADOWC, REPEATMODE at 0: set to 1
+                   DASH / DASH_DUALBOOT: file browser
                    IGR_*: capture a combination
                    CCI LOADERS: patch / restore
    Y               DASH / DASH_DUALBOOT: on-screen keyboard
