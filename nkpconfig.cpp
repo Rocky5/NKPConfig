@@ -1,5 +1,5 @@
 // nkpconfig.cpp - NKPConfig: editor of E:\NKP12\nkpatcher.ini on the Xbox
-// NKPConfig 2.21 - NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
+// NKPConfig 2.22 - NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
 //
 // Copyright (C) 2026 soilengreen and Claude (Anthropic)
 // This program is free software; you can redistribute it and/or modify it
@@ -22,6 +22,12 @@
 //   Start            save
 //   Back             exit (asks to save if there are changes), then full
 //                    reboot (2.20: the "launch the dash" choice is gone)
+//   VIDEO (2.22)     order: default, 480p auto (new, NKPatcher 1.2 U34:
+//                    force 480p only if 480p is on in the dashboard; the
+//                    default), 480p forced, VGA. ini values 0, 3, 1, 2.
+//   (2.22)           the list shows names only, no numbers (on / off,
+//                    level 1-5, F / F + G, UDMA 3 (44 MB/s)...); IGR only
+//                    the buttons. The ini keeps the numbers.
 //   UDMA (2.21)      Left: down (free). Right / A: "Beware". LT + A: one
 //                    step up (2 -> 3 -> 4 -> 5)
 //   LT + A           HDD; BIOSCHECK, SHADOWC, REPEATMODE from 1 to 0: change
@@ -36,7 +42,7 @@
 #include "ccipatch.h"
 #include "font.h"
 
-#define APP_TITLE	"NKPConfig 2.21 - NKPatcher 1.2 settings"
+#define APP_TITLE	"NKPConfig 2.22 - NKPatcher 1.2 settings"
 #define INI_PATH	"E:\\NKP12\\nkpatcher.ini"
 #define NKP_DIR		"E:\\NKP12"
 
@@ -366,15 +372,15 @@ static const char *const g_key_name[K_COUNT] = {
 static const char *const g_key_help[K_COUNT][2] = {
 	{ "LED colour on normal boot.", "Left/Right: colour name (or the hex value already in the file)." },
 	{ "Fan speed: default (20 %, factory) or 21 to 100 %.", "Left/Right: 1 %   LT/RT: 10 %" },
-	{ "Video: 0 = default, 1 = force 480p (component),", "2 = VGA (RGB + 480p). Kung Fu Chaos is never forced." },
-	{ "Flicker filter: 0 = default,", "1 to 5 = force it with that value." },
-	{ "Repeat mode: 1 = every video mode change is done twice, 0 = once.", "1 fixes some 480p games on a v1.6. To 0: LT + A (beware)" },
-	{ "ShadowC: 1 = on, 0 = off.", "To 1: Left/Right or A. To 0: LT + A (beware)" },
-	{ "Partitions: 1 = F rest of the disk, 2 = F up to 137 GB + G.", "LT + A: change (beware)" },
-	{ "Disk speed: 2 = default, 3 / 4 / 5 = UDMA 44 / 66 / 100 MB/s.", "Up: LT + A (80-wire cable). Tray open at boot: always 2." },
-	{ "BIOS check: 1 = on (hacked BIOS: only the dash), 0 = off.", "To 1: Left/Right or A. To 0: LT + A (beware)" },
+	{ "Video: 480p auto = force 480p only if it is on in the dashboard,", "480p forced = always (component), VGA = RGB + 480p." },
+	{ "Flicker filter: default, or force it at level 1 to 5.", "" },
+	{ "Repeat mode: on = every video mode change is done twice.", "On fixes some 480p games on a v1.6. To off: LT + A (beware)" },
+	{ "ShadowC: on / off.", "To on: Left/Right or A. To off: LT + A (beware)" },
+	{ "Partitions: F = F rest of the disk, F + G = F up to 137 GB + G.", "LT + A: change (beware)" },
+	{ "Disk speed: default (UDMA 2) or UDMA 3 / 4 / 5.", "Up: LT + A (80-wire cable). Tray open at boot: always default." },
+	{ "BIOS check: on (hacked BIOS: only the dash) / off.", "To on: Left/Right or A. To off: LT + A (beware)" },
 	{ "First dash on normal boot (C: E: F: G: X: Y: Z: or \\Device\\...).", "A: browse for the .xbe   Y: type it (on-screen keyboard)" },
-	{ "Dual boot (switch on with the tray open): 1 = on, 0 = off.", "" },
+	{ "Dual boot (switch on with the tray open): on / off.", "" },
 	{ "LED colour in dual boot mode.", "Left/Right: colour name." },
 	{ "First dash in dual boot mode.", "A: browse for the .xbe   Y: type it (on-screen keyboard)" },
 	{ "IGR: back to the dashboard (quick reboot).", "A: capture a combination   X: OFF / previous" },
@@ -412,23 +418,25 @@ static void value_text(int k, char *out)
 	switch (k) {
 	case K_LED:	 strcpy(out, g_ini.led); break;
 	case K_FAN:	 if (g_ini.fan == 0 || g_ini.fan == 20) strcpy(out, "default"); else sprintf(out, "%d %%", g_ini.fan); break;
-	case K_VIDEO:	 sprintf(out, "%d  (%s)", g_ini.video, g_ini.video == 0 ? "default" : g_ini.video == 1 ? "480p" : "VGA"); break;
-	case K_FLICKER:	 if (g_ini.flicker == 0) strcpy(out, "0  (default)"); else sprintf(out, "%d", g_ini.flicker); break;
-	case K_REPEAT:	 sprintf(out, "%d  (%s)", g_ini.repeatmode, g_ini.repeatmode ? "on" : "off"); break;
-	case K_SHADOWC:	 sprintf(out, "%d  (%s)", g_ini.shadowc, g_ini.shadowc ? "on" : "off"); break;
-	case K_HDD:	 sprintf(out, "%d  (%s)", g_ini.hdd, g_ini.hdd == 1 ? "F" : "F + G"); break;
-	case K_UDMA:	 sprintf(out, "%d  (%s)", g_ini.udma,
-			 g_ini.udma == 2 ? "default, 33 MB/s" : g_ini.udma == 3 ? "44 MB/s" :
-			 g_ini.udma == 4 ? "66 MB/s" : "100 MB/s"); break;
-	case K_BIOSCHECK: sprintf(out, "%d  (%s)", g_ini.bioscheck, g_ini.bioscheck ? "on" : "off"); break;
+	// 2.22: names only, no numbers (the ini keeps the numbers)
+	case K_VIDEO:	 strcpy(out, g_ini.video == 0 ? "default" : g_ini.video == 1 ? "480p forced" :
+			 g_ini.video == 2 ? "VGA" : "480p auto"); break;
+	case K_FLICKER:	 if (g_ini.flicker == 0) strcpy(out, "default"); else sprintf(out, "level %d", g_ini.flicker); break;
+	case K_REPEAT:	 strcpy(out, g_ini.repeatmode ? "on" : "off"); break;
+	case K_SHADOWC:	 strcpy(out, g_ini.shadowc ? "on" : "off"); break;
+	case K_HDD:	 strcpy(out, g_ini.hdd == 1 ? "F" : "F + G"); break;
+	case K_UDMA:	 strcpy(out, g_ini.udma == 2 ? "default (33 MB/s)" : g_ini.udma == 3 ? "UDMA 3 (44 MB/s)" :
+			 g_ini.udma == 4 ? "UDMA 4 (66 MB/s)" : "UDMA 5 (100 MB/s)"); break;
+	case K_BIOSCHECK: strcpy(out, g_ini.bioscheck ? "on" : "off"); break;
 	case K_DASH:	 strcpy(out, g_ini.dash); break;
-	case K_DUALBOOT: sprintf(out, "%d  (%s)", g_ini.dualboot, g_ini.dualboot ? "on" : "off"); break;
+	case K_DUALBOOT: strcpy(out, g_ini.dualboot ? "on" : "off"); break;
 	case K_LEDDUAL:	 strcpy(out, g_ini.led_dual); break;
 	case K_DASHDUAL: strcpy(out, g_ini.dash_dual); break;
 	case K_CCI:	 strcpy(out, "patch / restore  (A)"); break;
 	default:
+		if (!strcmp(igr_field(k), "OFF")) { strcpy(out, "OFF"); break; }
 		nkpini_igr_names(igr_field(k), names, sizeof(names));
-		sprintf(out, "%-5s %s", igr_field(k), names);
+		strcpy(out, names);
 		break;
 	}
 }
@@ -495,9 +503,21 @@ static void beware(int k)
 	else if (k == K_UDMA)
 		status("Beware: UDMA 3-5 need an 80-wire cable. Hold LT + A.", C_WARN);
 	else if (k == K_REPEAT)
-		status("Beware: 0 can scramble some 480p games on a v1.6 Xbox. Hold LT + A.", C_WARN);
+		status("Beware: off can scramble some 480p games on a v1.6 Xbox. Hold LT + A.", C_WARN);
 	else
 		status("Beware: SHADOWC can affect the boot. Hold LT + A.", C_WARN);
+}
+
+// 2.22: VIDEO order on screen: default, 480p auto, 480p forced, VGA
+// (ini values 0, 3, 1, 2)
+static void video_step(int d)
+{
+	static const int order[4] = { 0, 3, 1, 2 };
+	int i, n = 0;
+	for (i = 0; i < 4; i++)
+		if (order[i] == g_ini.video)
+			n = i;
+	g_ini.video = order[wrap(n, 0, 3, d)];
 }
 
 static void change(int k, int d)
@@ -506,7 +526,7 @@ static void change(int k, int d)
 	case K_LED:	 led_step(g_ini.led, d); break;
 	case K_LEDDUAL:	 led_step(g_ini.led_dual, d); break;
 	case K_FAN:	 fan_step(d); break;
-	case K_VIDEO:	 g_ini.video = wrap(g_ini.video, 0, 2, d); break;
+	case K_VIDEO:	 video_step(d); break;
 	case K_FLICKER:	 g_ini.flicker = wrap(g_ini.flicker, 0, 5, d); break;
 	case K_SHADOWC:	 g_ini.shadowc ^= 1; break;
 	case K_REPEAT:	 g_ini.repeatmode ^= 1; break;
@@ -694,8 +714,7 @@ static BOOL igr_capture(const char *title, char *out)
 		textc(8, "(at least 2 buttons; nothing for 8 seconds = cancel)", C_DIM);
 		nkpini_mask_to_igr(last, digits);
 		nkpini_igr_names(digits, names, sizeof(names));
-		textc(10, last ? digits : "-", C_VALUE);
-		textc(11, last ? names : "", C_VALUE);
+		textc(10, last ? names : "-", C_VALUE);	// 2.22: no hex digits
 		if (bits >= 2) {
 			int w = (int)((now - since) * 400 / 2000);
 			fill((SCR_W - 400) / 2, ROW(13), 400, 8, C_DIM);

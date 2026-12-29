@@ -1,7 +1,17 @@
-NKPConfig 2.21 - editor de nkpatcher.ini para la Xbox
+NKPConfig 2.22 - editor de nkpatcher.ini para la Xbox
 NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
 =============================================================================
 
+ 2.22: VIDEO tiene un valor nuevo, "480p auto" (VIDEO = 3, NKPatcher 1.2
+ U34): fuerza 480p solo si el 480p esta marcado en el dashboard. Para los
+ juegos que piden 480i aunque el dash tenga 480p (Antz Extreme Racing,
+ SpongeBob, Broken Sword, Catwoman, Hitman 2, I-Ninja...). Orden en
+ pantalla: default, 480p auto, 480p forced, VGA; por defecto 480p auto.
+ La lista ya no muestra numeros, solo nombres (on / off, level 1-5, F /
+ F + G, UDMA 3 (44 MB/s)...; en el IGR solo los botones). En el
+ nkpatcher.ini se siguen guardando los numeros de siempre. Quitado del
+ texto de ayuda lo de "Kung Fu Chaos nunca se fuerza": desde la U33 va
+ bien forzado.
  2.21: nueva linea UDMA (NKPatcher 1.2 U26), debajo de HDD: velocidad del
  disco duro. 2 = la de siempre (UDMA 2, 33 MB/s, por defecto), 3 / 4 / 5 =
  UDMA 44 / 66 / 100 MB/s si el disco la tiene. Subirla pide LT + A (con A

@@ -1,5 +1,5 @@
 // nkpini.cpp - read / check / write nkpatcher.ini (NKPatcher 1.2)
-// NKPConfig 2.21 - NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
+// NKPConfig 2.22 - NKPatcher 1.2 - soilengreen and Claude (Anthropic) 2026
 //
 // Copyright (C) 2026 soilengreen and Claude (Anthropic)
 // This program is free software; you can redistribute it and/or modify it
@@ -148,7 +148,7 @@ void nkpini_defaults(NkpIni *ini)
 	memset(ini, 0, sizeof(*ini));
 	copy(ini->led, "GREEN", sizeof(ini->led));
 	ini->fan = 0;			// default (factory 20 %)
-	ini->video = 0;
+	ini->video = 3;			// 2.22: 480p auto (NKPatcher 1.2 U34)
 	ini->flicker = 0;
 	ini->shadowc = 1;
 	ini->hdd = 1;
@@ -185,7 +185,7 @@ static void set_key(NkpIni *ini, const char *key, char *val)
 		if (v == 0 || (v >= 20 && v <= 100)) ini->fan = v;
 	} else if (same(key, "VIDEO")) {
 		v = dec(u);
-		if (v >= 0 && v <= 2) ini->video = v;
+		if (v >= 0 && v <= 3) ini->video = v;	// 2.22: 3 = auto
 	} else if (same(key, "FLICKER")) {
 		v = dec(u);
 		if (v >= 0 && v <= 5) ini->flicker = v;
@@ -308,7 +308,9 @@ int nkpini_save(const NkpIni *ini, const char *path)
 	L(";   or a hexadecimal value (000F, 0x00F0, 00A5h)");
 	L("; FAN: 0 = default (20 %, factory setting), or 20 to 100 (%)");
 	L("; VIDEO: 0 = default, 1 = force 480p (component), 2 = VGA (RGB + sync on");
-	L(";   green + 480p). Kung Fu Chaos is never forced (it stays in 480i).");
+	L(";   green + 480p), 3 = auto: force 480p only if 480p is on in the");
+	L(";   dashboard (NKPatcher 1.2 U34+; read at boot, for the games that ask");
+	L(";   480i even with 480p on: Antz, SpongeBob, Hitman 2, Catwoman...).");
 	L("; FLICKER: 0 = default, 1 to 5 = force the flicker filter with that value");
 	L("; REPEATMODE: 1 = every video mode change (AvSetDisplayMode) is done twice:");
 	L(";   it fixes the scrambled picture of some games in 480p on a v1.6 Xbox");

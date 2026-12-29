@@ -23,7 +23,7 @@ extern "C" {
 typedef struct NkpIni {
 	char	led[NKPINI_LED_MAX];		// name (GREEN...) or hex (000F)
 	int	fan;				// 0 or 20..100
-	int	video;				// 0 / 1 / 2
+	int	video;				// 0 / 1 / 2 / 3 (2.22: auto)
 	int	flicker;			// 0..5
 	int	shadowc;			// 0 / 1
 	int	hdd;				// 1 / 2
